@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>事業仮説シート 壁打ちパートナー</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#23211d;--sub:#6b675f;--line:#e3e0d8;--accent:#2f6f5e;--accent-soft:#e3f0ec;--warn:#b9791f;--warn-soft:#fbf1de}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;font-size:15px;line-height:1.7}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,.9fr);height:100vh}
+.chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+header{padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-size:16px;margin:0;font-weight:700}
+header small{color:var(--sub);display:block;font-size:12px;font-weight:400}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.9;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.msg{max-width:88%;padding:11px 15px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
+.msg.ai{background:var(--card);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.msg.me{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.dots span{display:inline-block;animation:b 1.2s infinite;opacity:.3}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes b{50%{opacity:1}}
+.composer{border-top:1px solid var(--line);background:var(--card);padding:12px 20px 16px}
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.hints .btn{font-size:12.5px;background:var(--accent-soft);border-color:transparent;color:var(--accent);text-align:left}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea,input[type=text]{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 11px;background:#fff;color:var(--ink);width:100%}
+#inp{flex:1;border-radius:12px;padding:10px 12px;resize:none;min-height:46px;max-height:160px}
+textarea:focus,input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick .btn{font-size:12px;color:var(--sub)}
+.err{color:#a33;font-size:13px;margin-top:6px}
+aside{background:var(--card);overflow-y:auto;min-height:0;padding:16px 18px 40px}
+aside h2{font-size:14px;margin:0 0 4px}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.pt{font-size:12px;color:var(--sub);margin-bottom:10px}
+.dl{width:100%;padding:9px;margin:4px 0 14px;font-size:14px}
+.hd label{display:block;font-size:12px;color:var(--sub);margin:8px 0 2px}
+.hd textarea{min-height:60px;resize:vertical}
+.grp{margin-top:18px;font-weight:700;font-size:13.5px;color:var(--accent);border-bottom:2px solid var(--accent-soft);padding-bottom:3px}
+.it{border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-top:8px}
+.it.thin{background:var(--warn-soft);border-color:#ecd6a8}
+.it.ok{background:var(--accent-soft);border-color:#c5dfd6}
+.it .t{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}
+.it.thin .dot{background:var(--warn)}.it.ok .dot{background:var(--accent)}
+.tag{font-size:10.5px;font-weight:600;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--sub);flex:none;line-height:1.6}
+.tag.req{color:#a33;border-color:#e8c4c4}
+.it .h{font-size:11.5px;color:var(--sub);margin:2px 0 4px}
+.it textarea{min-height:38px;resize:none;overflow:hidden;font-size:13px;line-height:1.55;background:rgba(255,255,255,.7)}
+@media(max-width:860px){.app{grid-template-columns:1fr;height:auto}.chat{height:82vh;border-right:0}aside{border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="chat">
+    <header>
+      <h1>事業仮説シート 壁打ちパートナー<small>会話しながら、シートを埋めていきます。上から順でなくて大丈夫です。</small></h1>
+      <button class="btn" id="reset">最初からやり直す</button>
+    </header>
+    <div id="cfg" hidden style="padding:12px 20px;background:var(--warn-soft);border-bottom:1px solid var(--line);font-size:13px">
+      <div style="margin-bottom:6px">利用には合言葉が必要です。</div>
+      <div class="row"><input id="cfgkey" type="text" placeholder="合言葉"><button class="btn primary" id="cfgsave">保存</button></div>
+    </div>
+    <div id="log"></div>
+    <div class="composer">
+      <div class="hints" id="hints"></div>
+      <div class="row">
+        <textarea id="inp" rows="1" placeholder="ざっくりで大丈夫です。(Enterで改行 / Ctrl+Enterで送信)"></textarea>
+        <button class="btn primary" id="send">送信</button>
+      </div>
+      <div class="quick">
+        <button class="btn" id="q-unknown">まだ決めてない・わからない</button>
+        <button class="btn" id="q-skip">ここは後回しで次へ</button>
+      </div>
+      <div class="err" id="err" hidden></div>
+    </div>
+  </section>
+  <aside>
+    <h2>事業仮説シート(会話に合わせて埋まります)</h2>
+    <div class="prog"><i id="bar"></i></div>
+    <div class="pt" id="pt"></div>
+    <button class="btn primary dl" id="dl">Excelをダウンロード</button>
+    <div class="hd">
+      <label for="f-theme">テーマ</label><input type="text" id="f-theme">
+      <label for="f-overview">事業概要</label><textarea id="f-overview"></textarea>
+      <label for="f-author">起票者</label><input type="text" id="f-author" placeholder="お名前">
+    </div>
+    <div id="items"></div>
+    <div class="pt" style="margin-top:14px">各回答欄は直接書き換えられます。書き換えた内容も、このあとの会話とExcelに反映されます。</div>
+  </aside>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let ITEMS=[];
+let state=load()||fresh();
+let busy=false;
+
+function fresh(){return {msgs:[{role:"assistant",content:"こんにちは。事業仮説シートを、会話しながら一緒に埋めていきます。\n\n上から順に答える必要はなく、思いつくままで大丈夫です。わからないところは「わからない」でOK。最後にExcelでダウンロードできます。\n\nまずは、考えている事業やアイデアを、ざっくり一言で教えてください。"}],answers:{},theme:"",overview:"",author:""}}
+function load(){try{const s=localStorage.getItem("kabeuchi_v2");return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem("kabeuchi_v2",JSON.stringify(state))}catch(e){}}
+function getCode(){try{return localStorage.getItem("kabeuchi_code")||""}catch(e){return ""}}
+function setErr(m){const e=$("err");e.hidden=!m;e.textContent=m||""}
+
+function renderLog(){
+  const log=$("log");log.innerHTML="";
+  state.msgs.forEach(m=>{const d=document.createElement("div");d.className="msg "+(m.role==="user"?"me":"ai");d.textContent=m.content;log.appendChild(d)});
+  if(busy){const d=document.createElement("div");d.className="msg ai";d.innerHTML='<span class="dots"><span>●</span><span>●</span><span>●</span></span>';log.appendChild(d)}
+  log.scrollTop=log.scrollHeight;
+}
+function fit(t){t.style.height="auto";t.style.height=(t.scrollHeight+2)+"px"}
+function status(no){const a=state.answers[no];return a&&String(a.text||"").trim()?(a.status==="thin"?"thin":"ok"):"empty"}
+
+function renderItems(){
+  const wrap=$("items");wrap.innerHTML="";let last="";
+  ITEMS.forEach(it=>{
+    if(it.group!==last){last=it.group;const g=document.createElement("div");g.className="grp";g.textContent=it.group;wrap.appendChild(g)}
+    const st=status(it.no);
+    const d=document.createElement("div");d.className="it "+st;
+    const t=document.createElement("div");t.className="t";
+    const dot=document.createElement("i");dot.className="dot";
+    const tag=document.createElement("span");tag.className="tag"+(it.required?" req":"");tag.textContent=it.required?"必須":"任意";
+    t.appendChild(dot);t.appendChild(document.createTextNode(it.title+" "));t.appendChild(tag);
+    const h=document.createElement("div");h.className="h";h.textContent=it.hint;
+    const ta=document.createElement("textarea");ta.value=(state.answers[it.no]||{}).text||"";
+    ta.placeholder="(会話から自動で入ります。直接書いてもOK)";
+    ta.addEventListener("input",()=>{
+      const a=state.answers[it.no]||(state.answers[it.no]={status:"ok",text:""});
+      a.text=ta.value;if(a.status!=="thin"||!ta.value.trim())a.status="ok";
+      fit(ta);save();updateProgress();
+    });
+    d.appendChild(t);d.appendChild(h);d.appendChild(ta);wrap.appendChild(d);
+    requestAnimationFrame(()=>fit(ta));
+  });
+  updateProgress();
+}
+function updateProgress(){
+  const req=ITEMS.filter(i=>i.required);
+  const done=req.filter(i=>status(i.no)!=="empty").length;
+  const any=ITEMS.filter(i=>status(i.no)!=="empty").length;
+  $("bar").style.width=(req.length?done/req.length*100:0)+"%";
+  $("pt").textContent="必須 "+done+" / "+req.length+" 項目に記入済み(全体 "+any+" / "+ITEMS.length+")";
+  document.querySelectorAll(".it").forEach((el,i)=>{const it=ITEMS[i];if(it)el.className="it "+status(it.no)});
+}
+function renderHeader(){
+  $("f-theme").value=state.theme||"";$("f-overview").value=state.overview||"";$("f-author").value=state.author||"";fit($("f-overview"));
+}
+function renderHints(h){
+  const box=$("hints");box.innerHTML="";
+  (h||[]).slice(0,3).forEach(t=>{const b=document.createElement("button");b.className="btn";b.textContent=t;b.onclick=()=>{$("inp").value=t;$("inp").focus()};box.appendChild(b)});
+}
+function renderAll(){renderLog();renderHeader();renderItems()}
+function setBusy(v){busy=v;["send","q-unknown","q-skip","reset"].forEach(i=>$(i).disabled=v);renderLog()}
+
+async function turn(text){
+  if(busy)return;text=(text||"").trim();if(!text)return;
+  setErr("");state.msgs.push({role:"user",content:text});
+  $("inp").value="";autosize();renderHints([]);setBusy(true);save();
+  try{
+    const res=await fetch("/api/turn",{method:"POST",headers:{"content-type":"application/json","X-Access-Code":getCode()},
+      body:JSON.stringify({messages:state.msgs,answers:state.answers,theme:state.theme,overview:state.overview})});
+    let out={};try{out=await res.json()}catch(e){}
+    if(res.status===401)$("cfg").hidden=false;
+    if(!res.ok)throw new Error(out.error||("HTTP "+res.status));
+    const ans=out.answers&&typeof out.answers==="object"?out.answers:{};
+    Object.keys(ans).forEach(no=>{
+      const a=ans[no];if(!a||typeof a.text!=="string"||!a.text.trim())return;
+      if(!ITEMS.some(i=>String(i.no)===String(no)))return;
+      state.answers[no]={status:a.status==="thin"?"thin":"ok",text:a.text};
+    });
+    if(typeof out.theme==="string"&&out.theme.trim())state.theme=out.theme.trim();
+    if(typeof out.overview==="string"&&out.overview.trim())state.overview=out.overview.trim();
+    state.msgs.push({role:"assistant",content:String(out.reply||"(返答を取得できませんでした)")});
+    save();setBusy(false);renderAll();renderHints(out.hints);
+  }catch(e){
+    state.msgs.pop();setBusy(false);renderAll();$("inp").value=text;
+    setErr("うまく返答を取得できませんでした。もう一度送信してみてください。("+(e&&e.message?e.message:"")+")");
+  }
+}
+async function download(){
+  setErr("");$("dl").disabled=true;
+  try{
+    const flat={};Object.keys(state.answers).forEach(k=>{flat[k]=state.answers[k].text||""});
+    const d=new Date();const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const res=await fetch("/api/export",{method:"POST",headers:{"content-type":"application/json","X-Access-Code":getCode()},
+      body:JSON.stringify({answers:flat,theme:state.theme,overview:state.overview,author:state.author,date:iso})});
+    if(!res.ok){let m="";try{m=(await res.json()).error}catch(e){}throw new Error(m||("HTTP "+res.status))}
+    const blob=await res.blob();const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="事業仮説シート_"+iso.replace(/-/g,"")+".xlsx";document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }catch(e){setErr("Excelの作成に失敗しました。("+(e&&e.message?e.message:"")+")")}
+  $("dl").disabled=false;
+}
+function autosize(){const t=$("inp");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,160)+"px"}
+
+$("send").onclick=()=>turn($("inp").value);
+$("inp").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();turn($("inp").value)}});
+$("inp").addEventListener("input",autosize);
+$("q-unknown").onclick=()=>turn("ここはまだ決めていなくて、よくわかりません。ありがちな案を出してもらえますか?");
+$("q-skip").onclick=()=>turn("この点は後回しにして、次の話に進みたいです。");
+$("dl").onclick=download;
+$("f-theme").addEventListener("input",e=>{state.theme=e.target.value;save()});
+$("f-overview").addEventListener("input",e=>{state.overview=e.target.value;fit(e.target);save()});
+$("f-author").addEventListener("input",e=>{state.author=e.target.value;save()});
+$("cfgsave").onclick=()=>{try{localStorage.setItem("kabeuchi_code",$("cfgkey").value.trim())}catch(e){}$("cfg").hidden=true;setErr("")};
+$("reset").onclick=()=>{
+  if($("reset").dataset.armed){const a=state.author;state=fresh();state.author=a;save();setErr("");renderAll();renderHints([]);$("reset").textContent="最初からやり直す";delete $("reset").dataset.armed;return}
+  $("reset").dataset.armed="1";$("reset").textContent="本当に消す?もう一度クリック";
+  setTimeout(()=>{if($("reset").dataset.armed){delete $("reset").dataset.armed;$("reset").textContent="最初からやり直す"}},3000);
+};
+fetch("/api/config").then(r=>r.json()).then(c=>{
+  ITEMS=c.items||[];
+  if(c.needs_code&&!getCode())$("cfg").hidden=false;
+  renderAll();
+}).catch(()=>{setErr("項目の読み込みに失敗しました。ページを再読み込みしてください。")});
+renderLog();
+</script>
+</body>
+</html>
